@@ -52,10 +52,10 @@ function PlanList({ plan }) {
   return <ul className="plan-list">{rows}</ul>;
 }
 
-function QuickLog({ onSave, onClose, initialType, activities }) {
+function QuickLog({ onSave, onClose, initialType, activities, dayName }) {
   const [activity, setActivity] = useState({ type: initialType, minutes: activities[initialType].minutes, hard: false, options: Object.keys(activities) });
   return (
-    <Modal title="Log movement" onClose={onClose}>
+    <Modal title={dayName ? `Log movement for ${dayName}` : "Log movement"} onClose={onClose}>
       <ActivityPicker activity={activity} activities={activities} onChange={(patch) => setActivity({ ...activity, ...patch })} />
       <button type="button" className="btn-primary" style={{ marginTop: 16 }} disabled={!activity.minutes}
         onClick={() => onSave({ type: activity.type, minutes: activity.minutes, hard: activity.hard })}>
@@ -179,7 +179,7 @@ export default function TodayScreen({
       </div>
 
       {quick && (
-        <QuickLog initialType={quick} activities={activities} onClose={() => setQuick(null)} onSave={(a) => { onQuickLog(a); setQuick(null); }} />
+        <QuickLog initialType={quick} activities={activities} dayName={selectedKey < todayKey ? DAY_NAMES[dayIndex(selected)] : null} onClose={() => setQuick(null)} onSave={(a) => { onQuickLog(a); setQuick(null); }} />
       )}
     </>
   );

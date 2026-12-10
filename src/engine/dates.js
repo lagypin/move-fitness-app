@@ -42,3 +42,22 @@ export const DAY_NAMES = [
 
 /** Day key for a logged entry (older entries only have an ISO timestamp). */
 export const entryDayKey = (s) => s.dayKey || toKey(new Date(s.date));
+
+/**
+ * When to stamp a quick log made while `dayKey` is selected: that day at the
+ * current clock time. A future day falls back to now, since movement can't be
+ * logged ahead.
+ */
+export const logStampFor = (dayKey, now = new Date()) => {
+  if (dayKey >= toKey(now)) return { dayKey: toKey(now), date: now };
+  const d = fromKey(dayKey);
+  d.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  return { dayKey, date: d };
+};
+
+/** Add an entry to the log, keeping the list in date order. */
+export const insertByDate = (sessions, entry) => {
+  const t = new Date(entry.date).getTime();
+  const i = sessions.findIndex((s) => new Date(s.date).getTime() > t);
+  return i === -1 ? [...sessions, entry] : [...sessions.slice(0, i), entry, ...sessions.slice(i)];
+};
