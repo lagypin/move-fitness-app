@@ -212,3 +212,30 @@ test("a mobility session that 2.1 left in progress still opens, finishes, and sa
   const lift = buildSessionFor(day(1, 0), START);
   assert.equal(completedEntry({ ...lift, startedAt: 0 }, 0).durationMin, lift.estMinutes);
 });
+
+// ─── quick log on a selected day ──────────────────────────────────────────────
+
+import { logStampFor, insertByDate } from "../src/engine/dates.js";
+
+test("a quick log made with a past day selected lands on that day", () => {
+  const now = new Date(2026, 11, 10, 9, 30);
+  const { dayKey, date } = logStampFor("2026-12-09", now);
+  assert.equal(dayKey, "2026-12-09");
+  assert.equal(date.getDate(), 9);
+  assert.equal(date.getHours(), 9);
+});
+
+test("a quick log made with today or a future day selected lands on today", () => {
+  const now = new Date(2026, 11, 10, 9, 30);
+  assert.equal(logStampFor("2026-12-10", now).dayKey, "2026-12-10");
+  assert.equal(logStampFor("2026-12-12", now).dayKey, "2026-12-10");
+  assert.equal(logStampFor("2026-12-12", now).date, now);
+});
+
+test("a back-dated entry is inserted in date order", () => {
+  const a = { id: "a", date: "2026-12-08T15:00:00Z" };
+  const c = { id: "c", date: "2026-12-10T15:00:00Z" };
+  const b = { id: "b", date: "2026-12-09T15:00:00Z" };
+  assert.deepEqual(insertByDate([a, c], b).map((s) => s.id), ["a", "b", "c"]);
+  assert.deepEqual(insertByDate([a, b], c).map((s) => s.id), ["a", "b", "c"]);
+});
