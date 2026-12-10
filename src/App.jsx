@@ -5,7 +5,7 @@ import { ACTIVITIES, buildSessionFor, completedEntry, normalizeSession, swapExer
 import { applySuggestions } from "./engine/progression.js";
 import { daysMovedThisWeek, newTopWeights, weekSummary } from "./engine/stats.js";
 import { CELEBRATION_EMOJI, WORKOUT_LINES, chooseFact, pickLine, quickLinesFor, splitEmoji } from "./cheers.js";
-import { entryDayKey, fromKey, mondayOf, toKey } from "./engine/dates.js";
+import { DAY_NAMES, dayIndex, entryDayKey, fromKey, insertByDate, logStampFor, mondayOf, toKey } from "./engine/dates.js";
 import { KEYS, LS, dropRetiredKeys, uid } from "./storage.js";
 import { keepAwake, release as releaseWakeLock } from "./wakeLock.js";
 import TodayScreen from "./screens/Today.jsx";
@@ -131,17 +131,19 @@ export default function App() {
     setFinish({ emoji: CELEBRATION_EMOJI[Math.floor(Math.random() * CELEBRATION_EMOJI.length)], line, fact, name: entry.templateName });
   }
 
+  // Logs to the day selected in the week strip, so a walk from yesterday lands on yesterday.
   function quickLog(activity) {
-    const now = new Date();
+    const { dayKey, date } = logStampFor(selectedKey);
     const a = ACTIVITIES[activity.type];
-    saveSessions([...sessions, {
+    saveSessions(insertByDate(sessions, {
       id: uid(), kind: "activity", templateId: activity.type, templateName: a.label, emoji: a.emoji,
-      date: now.toISOString(), dayKey: toKey(now), exercises: [], activity, durationMin: activity.minutes, completed: true,
-    }]);
+      date: date.toISOString(), dayKey, exercises: [], activity, durationMin: activity.minutes, completed: true,
+    }));
     const { line, recent } = pickLine(quickLinesFor(activity.type), recentQuick);
     setRecentQuick(recent); LS.set(KEYS.cheersRecentQuick, recent);
     const { text, emoji } = splitEmoji(line);
-    say(`${text} ${a.label}, ${activity.minutes} min logged.`, emoji);
+    const when = dayKey === toKey(new Date()) ? "" : ` for ${DAY_NAMES[dayIndex(fromKey(dayKey))]}`;
+    say(`${text} ${a.label}, ${activity.minutes} min logged${when}.`, emoji);
   }
 
   function swap(exIndex, newId, always) {
